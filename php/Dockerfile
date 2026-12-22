@@ -30,6 +30,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN pecl install redis \
     && docker-php-ext-enable redis
 
+ARG PUID=1000
+ARG PGID=1000
+
+RUN groupmod -o -g ${PGID} www-data \
+    && usermod -o -u ${PUID} www-data
+
 # Composer is copied from its official image.
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
