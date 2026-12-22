@@ -1,0 +1,88 @@
+name: ${COMPOSE_PROJECT_NAME:-laravel}
+
+services:
+  nginx:
+    image: nginx:${NGINX_VERSION:-1.28}-alpine
+    container_name: ${COMPOSE_PROJECT_NAME:-laravel}-nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ${APP_CODE_PATH:?Set APP_CODE_PATH in .env}:/var/www:ro
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/sites:/etc/nginx/sites-enabled:ro
+    depends_on:
+      - php-fpm
+    networks:
+      - app
+
+  php-fpm:
+    build:
+      context: ./php
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+    image: ${COMPOSE_PROJECT_NAME:-laravel}-php:${PHP_VERSION:-8.5}
+    container_name: ${COMPOSE_PROJECT_NAME:-laravel}-php-fpm
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - ${APP_CODE_PATH:?Set APP_CODE_PATH in .env}:/var/www
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - app
+      - database
+
+  # Run on demand:
+  # docker compose run --rm php-cli artisan ...
+  # docker compose run --rm php-cli composer ...
+  php-cli:
+    image: ${COMPOSE_PROJECT_NAME:-laravel}-php:${PHP_VERSION:-8.5}
+    build:
+      context: ./php
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+    profiles:
+      - tools
+    working_dir: /var/www
+    volumes:
+      - ${APP_CODE_PATH:?Set APP_CODE_PATH in .env}:/var/www
+    environment:
+      COMPOSER_ALLOW_SUPERUSER: "1"
+    networks:
+      - app
+      - database
+
+  mysql:
+    image: mysql:${MYSQL_VERSION:-8.4}
+    container_name: ${COMPOSE_PROJECT_NAME:-laravel}-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Set MYSQL_DATABASE in .env}
+      MYSQL_USER: ${MYSQL_USER:?Set MYSQL_USER in .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h 127.0.0.1 -uroot -p"$${MYSQL_ROOT_PASSWORD}" --silent
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - database
+
+networks:
+  app:
+    driver: bridge
+  database:
+    driver: bridge
+    internal: true
+
+volumes:
+  mysql-data:
+    name: ${MYSQL_VOLUME_NAME:-laravel_mysql_data}
