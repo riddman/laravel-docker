@@ -46,6 +46,14 @@ nano .env
 
 Set `APP_CODE_PATH` to the application directory. It can be an absolute path,
 or a relative path resolved from the directory containing `docker-compose.yml`.
+Set `PUID` and `PGID` to the numeric owner UID and GID of that directory so
+`www-data` in the PHP containers can access it. Find them on the host with:
+
+```bash
+stat -c '%u %g' /path/to/your/application
+```
+
+After changing these values, rebuild the PHP image with `docker compose build`.
 
 Examples:
 

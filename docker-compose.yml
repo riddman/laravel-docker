@@ -7,6 +7,7 @@ services:
     restart: unless-stopped
     ports:
       - "${HTTP_PORT:-80}:80"
+      - "8085:8085"
     volumes:
       - ${APP_CODE_PATH:?Set APP_CODE_PATH in .env}:/var/www:ro
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
@@ -21,6 +22,8 @@ services:
       context: ./php
       args:
         PHP_VERSION: ${PHP_VERSION:-8.5}
+        PUID: ${PUID:-1000}
+        PGID: ${PGID:-1000}
     image: ${COMPOSE_PROJECT_NAME:-laravel}-php:${PHP_VERSION:-8.5}
     container_name: ${COMPOSE_PROJECT_NAME:-laravel}-php-fpm
     restart: unless-stopped
@@ -43,6 +46,8 @@ services:
       context: ./php
       args:
         PHP_VERSION: ${PHP_VERSION:-8.5}
+        PUID: ${PUID:-1000}
+        PGID: ${PGID:-1000}
     profiles:
       - tools
     working_dir: /var/www
@@ -53,6 +58,7 @@ services:
     networks:
       - app
       - database
+    user: www-data
 
   mysql:
     image: mysql:${MYSQL_VERSION:-8.4}

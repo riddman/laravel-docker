@@ -1,0 +1,1 @@
+docker compose exec --user=www-data php-cli bash
