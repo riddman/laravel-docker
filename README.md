@@ -53,6 +53,13 @@ Set `PUID` and `PGID` to the numeric owner UID and GID of that directory so
 stat -c '%u %g' /path/to/your/application
 ```
 
+MySQL is available to the application over Docker's private `database` network
+by default, but is not published on a host port and is not attached to the
+general `app` network. For local development only, uncomment `MYSQL_PORT` in
+`.env`; this automatically adds the local Compose override to publish that port
+and attach MySQL to `app`. Leave `MYSQL_PORT` unset on servers to keep MySQL
+unreachable from outside the Docker network.
+
 After changing these values, rebuild the PHP image with `docker compose build`.
 
 Examples:
